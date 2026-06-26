@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Moldura de Fotos</title>
+
+<style>
+body{
+    margin:0;
+    font-family:Arial, sans-serif;
+    background:#f4f4f4;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    padding:20px;
+}
+
+canvas{
+    border:1px solid #ccc;
+    background:#fff;
+    max-width:90vw;
+    max-height:90vw;
+}
+
+input,button{
+    margin:10px;
+}
+
+</style>
+</head>
+<body>
+
+<h2>Escolha sua foto</h2>
+
+<input type="file" id="upload" accept="image/*">
+
+<br>
+
+<canvas id="canvas" width="1080" height="1080"></canvas>
+
+<br>
+
+<label>Zoom</label><br>
+<input type="range" id="zoom" min="0.5" max="3" step="0.01" value="1">
+
+<br><br>
+
+<button id="download">Baixar Imagem</button>
+
+<script>
+
+const canvas = document.getElementById("canvas");
+const ctx = canvas.getContext("2d");
+
+const frame = new Image();
+let frameLoaded = false;
+
+frame.onload = function(){
+    frameLoaded = true;
+    console.log("Moldura carregada!");
+    draw();
+};
+
+frame.onerror = function(){
+    alert("Não consegui encontrar o arquivo moldura.png");
+};
+
+frame.src = "moldura.png";
+
+let photo = new Image();
+
+let scale = 1;
+let posX = 0;
+let posY = 0;
+
+let dragging = false;
+
+let startX,startY;
+
+document.getElementById("upload").addEventListener("change",function(e){
+
+const file=e.target.files[0];
+
+if(!file) return;
+
+const reader=new FileReader();
+
+reader.onload=function(ev){
+
+photo.onload=function(){
+
+const ratio=Math.max(
+canvas.width/photo.width,
+canvas.height/photo.height
+);
+
+scale=ratio;
+
+document.getElementById("zoom").value=1;
+
+posX=(canvas.width-photo.width*scale)/2;
+posY=(canvas.height-photo.height*scale)/2;
+
+draw();
+
+}
+
+photo.src=ev.target.result;
+
+}
+
+reader.readAsDataURL(file);
+
+});
+
+document.getElementById("zoom").addEventListener("input",function(){
+
+if(!photo.src) return;
+
+const ratio=Math.max(
+canvas.width/photo.width,
+canvas.height/photo.height
+);
+
+scale=ratio*this.value;
+
+draw();
+
+});
+
+canvas.onmousedown=function(e){
+
+dragging=true;
+
+startX=e.offsetX-posX;
+startY=e.offsetY-posY;
+
+}
+
+canvas.onmousemove=function(e){
+
+if(!dragging) return;
+
+posX=e.offsetX-startX;
+posY=e.offsetY-startY;
+
+draw();
+
+}
+
+canvas.onmouseup=function(){
+
+dragging=false;
+
+}
+
+canvas.onmouseleave=function(){
+
+dragging=false;
+
+}
+
+function draw(){
+
+ctx.clearRect(0,0,canvas.width,canvas.height);
+
+if(photo.src){
+
+ctx.drawImage(
+photo,
+posX,
+posY,
+photo.width*scale,
+photo.height*scale
+);
+
+}
+
+if(frameLoaded){
+
+ctx.drawImage(
+frame,
+0,
+0,
+canvas.width,
+canvas.height
+);
+
+}
+
+}
+
+document.getElementById("download").onclick=function(){
+
+const link=document.createElement("a");
+
+link.download="foto.png";
+
+link.href=canvas.toDataURL("image/png");
+
+link.click();
+
+}
+
+</script>
+
+</body>
+</html>
